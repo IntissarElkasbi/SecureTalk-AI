@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block content %}
+<h1>Playbooks</h1>
+{% if dry_run %}<div class="flash err">Mode simulation (dry_run) : aucune commande n'est envoyee au backend.</div>{% endif %}
+<h2>Deverrouiller un compte (reversibilite)</h2>
+<form class="inline card" method="post" action="/playbooks/unlock"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+<input name="user_id" placeholder="Identifiant (u_...)" required><button class="sec">Deverrouiller</button></form>
+<h2>Historique des executions</h2>
+<table><tr><th>Run</th><th>Alerte</th><th>Playbook</th><th>Statut</th><th>Actions</th><th>Essais</th><th>Erreur</th><th></th></tr>
+{% for r in runs %}<tr><td>#{{ r.run_id }}</td><td><a href="/alerts/{{ r.alert_id }}">#{{ r.alert_id }}</a></td><td>{{ r.playbook_id }}</td>
+<td>{{ r.status }}{% if r.dry_run %} (simulation){% endif %}</td><td>{{ r.actions_txt }}</td><td>{{ r.attempts }}</td><td>{{ r.error or '' }}</td>
+<td>{% if r.status == 'pending_approval' %}<form method="post" action="/playbooks/runs/{{ r.run_id }}/approve"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="danger">Valider</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="mut">Aucune execution</td></tr>{% endfor %}</table>
+<h2>Playbooks configures</h2>
+<table><tr><th>Id</th><th>Mode</th><th>Declencheur</th><th>Actions</th></tr>
+{% for p in playbooks %}<tr><td>{{ p.id }}</td><td>{{ p.mode }}</td><td>{{ p.trigger.rule_ids | join(', ') }}{% if p.trigger.min_severity %} (min {{ p.trigger.min_severity }}){% endif %}</td>
+<td>{% for a in p.actions %}{{ a.type }} {% endfor %}</td></tr>{% endfor %}</table>
+{% endblock %}

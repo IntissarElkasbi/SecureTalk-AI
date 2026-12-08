@@ -1,0 +1,9 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Connexion - SecureTalk SOC</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<div class="login card"><h1>SecureTalk SOC</h1>
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+{% if disabled %}<div class="flash err">Acces desactive : definissez SOC_ANALYST_PASSWORD dans le fichier .env.</div>{% endif %}
+<form method="post" action="/login">
+<input name="username" placeholder="Analyste" autocomplete="username" required>
+<input name="password" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+<button>Se connecter</button></form></div></body></html>

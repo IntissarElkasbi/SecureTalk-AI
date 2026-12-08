@@ -1,0 +1,9 @@
+# Fichiers locaux du SOC : ne jamais envoyer sur GitHub
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+.pytest_cache/
+.env

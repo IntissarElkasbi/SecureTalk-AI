@@ -1,0 +1,192 @@
+# Regles de detection du Mini-SOC (guide 6.7). Modifiables sans toucher au code : POST /soc/rules/reload.
+# Types : single | threshold | distinct | sequence | absence
+# Champs : actor.user_id actor.username actor.ip target.user_id target.conversation_id details.<cle>
+# MITRE ATT&CK : verifier chaque identifiant sur https://attack.mitre.org/techniques/<id>/ et le citer dans le rapport.
+
+- id: R001
+  name: Brute force sur un compte
+  type: threshold
+  event_type: LOGIN_FAIL
+  group_by: actor.username
+  count: 5
+  window_seconds: 120
+  severity: high
+  attack_id: T1110
+  cooldown_seconds: 300
+  playbook: PB_LOCK_ACCOUNT
+  entity_type: username
+  user_field: target.user_id
+  description: Cinq echecs de connexion sur le meme compte en deux minutes.
+
+- id: R002
+  name: Password spraying depuis une IP
+  type: distinct
+  event_type: LOGIN_FAIL
+  group_by: actor.ip
+  distinct_field: actor.username
+  count: 5
+  window_seconds: 300
+  severity: high
+  attack_id: T1110.003
+  cooldown_seconds: 600
+  playbook: PB_NOTIFY_ANALYST
+  entity_type: ip
+  description: Echecs de connexion sur au moins 5 noms d'utilisateur differents depuis la meme IP en 5 minutes.
+
+- id: R003
+  name: Brute force reussi
+  type: sequence
+  first: LOGIN_FAIL
+  then: LOGIN_SUCCESS
+  group_by: actor.username
+  count: 5
+  window_seconds: 600
+  severity: critical
+  attack_id: T1110
+  cooldown_seconds: 900
+  playbook: PB_LOCK_AND_ROTATE
+  entity_type: username
+  user_field: [actor.user_id, target.user_id]
+  description: Au moins 5 echecs de connexion suivis d'une connexion reussie sur le meme compte en 10 minutes.
+
+- id: R004
+  name: Tag d'authentification invalide
+  type: threshold
+  event_types: [GCM_AUTH_FAIL, CMAC_AUTH_FAIL]
+  group_by: target.conversation_id
+  levels:
+    - { count: 1, window_seconds: 300, severity: medium }
+    - { count: 3, window_seconds: 300, severity: high }
+  attack_id: T1565.002
+  cooldown_seconds: 300
+  playbook: PB_NOTIFY_ANALYST
+  entity_type: conversation
+  user_field: actor.user_id
+  description: Un tag invalide (medium) ; trois tags invalides en 5 minutes sur la meme conversation (high).
+
+- id: R005
+  name: Rejeu de paquet
+  type: single
+  event_types: [REPLAY_DETECTED, PACKET_REJECTED_DUPLICATE]
+  group_by: target.conversation_id
+  severity: high
+  attack_id: T1557
+  cooldown_seconds: 300
+  playbook: PB_FORCE_ROTATION
+  entity_type: conversation
+  user_field: actor.user_id
+  description: Un paquet deja vu a ete detecte (compteur rejoue = client ; message_id deja relaye = backend, 409).
+
+- id: R006
+  name: Phishing detecte
+  type: single
+  event_type: PHISHING_DETECTED
+  group_by: actor.user_id
+  severity: medium
+  attack_id: T1566.002
+  cooldown_seconds: 300
+  playbook: PB_NOTIFY_ANALYST
+  entity_type: user
+  user_field: actor.user_id
+  description: Le service IA a classe un message comme Phishing.
+
+- id: R007
+  name: Campagne de phishing
+  type: distinct
+  event_type: PHISHING_DETECTED
+  group_by: actor.user_id
+  distinct_field: target.user_id
+  count: 3
+  window_seconds: 600
+  severity: high
+  attack_id: T1566
+  cooldown_seconds: 900
+  playbook: PB_LOCK_ACCOUNT
+  entity_type: user
+  user_field: actor.user_id
+  description: Le meme expediteur envoie du phishing a au moins 3 destinataires differents en 10 minutes.
+
+- id: R008
+  name: Acces non authentifie au relais
+  type: threshold
+  event_type: PACKET_REJECTED_UNAUTH
+  group_by: actor.ip
+  count: 5
+  window_seconds: 60
+  severity: medium
+  attack_id: T1190
+  cooldown_seconds: 300
+  playbook: PB_NOTIFY_ANALYST
+  entity_type: ip
+  description: Au moins 5 paquets refuses (jeton absent, invalide ou expire) depuis la meme IP en 1 minute.
+
+- id: R009
+  name: Inondation de requetes
+  type: threshold
+  event_type: RATE_LIMIT_EXCEEDED
+  group_by: actor.user_id
+  count: 3
+  window_seconds: 300
+  severity: medium
+  attack_id: T1499
+  cooldown_seconds: 300
+  playbook: PB_NOTIFY_ANALYST
+  entity_type: user
+  user_field: actor.user_id
+  description: Au moins 3 depassements de la limite de debit par le meme utilisateur en 5 minutes.
+
+- id: R010
+  name: Echecs d'echange de cles
+  type: threshold
+  event_type: KEY_EXCHANGE_FAIL
+  group_by: target.conversation_id
+  count: 3
+  window_seconds: 600
+  severity: high
+  attack_id: T1557
+  cooldown_seconds: 600
+  playbook: PB_FORCE_ROTATION
+  entity_type: conversation
+  user_field: actor.user_id
+  description: Au moins 3 echecs de dechiffrement de la cle de session (RSA-OAEP) en 10 minutes.
+
+- id: R011
+  name: Avertissements ignores
+  type: threshold
+  event_type: USER_OVERRODE_WARNING
+  group_by: actor.user_id
+  count: 3
+  window_seconds: 3600
+  severity: low
+  attack_id: T1566
+  cooldown_seconds: 3600
+  entity_type: user
+  user_field: actor.user_id
+  description: Un utilisateur envoie malgre l'avertissement phishing au moins 3 fois en 1 heure (information).
+
+- id: R012
+  name: Source silencieuse
+  type: absence
+  event_type: HEARTBEAT
+  sources: [auth, relay, phishing]
+  window_seconds: 300
+  severity: medium
+  attack_id: T1562
+  cooldown_seconds: 600
+  playbook: PB_NOTIFY_ANALYST
+  entity_type: source
+  description: Aucun HEARTBEAT d'une source connue depuis 5 minutes (source arretee ou coupee).
+
+- id: R013
+  name: Usurpation d'identite
+  type: single
+  event_type: PACKET_REJECTED_UNAUTH
+  where: { details.reason: sender_mismatch }
+  group_by: actor.user_id
+  severity: high
+  attack_id: T1078
+  cooldown_seconds: 300
+  playbook: PB_LOCK_ACCOUNT
+  entity_type: user
+  user_field: actor.user_id
+  description: Un utilisateur connecte envoie un paquet au nom d'un autre (sender_id different du jeton).

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<h1>Regles de detection</h1>
+<table><tr><th>Id</th><th>Nom</th><th>Type</th><th>Gravite</th><th>MITRE</th><th>Playbook</th><th>Declenchements</th></tr>
+{% for r in rules %}<tr><td>{{ r.id }}</td><td>{{ r.name }}<br><span class="mut">{{ r.description }}</span></td><td>{{ r.type }}</td>
+<td><span class="badge sev-{{ r.severity }}">{{ r.severity }}</span></td>
+<td>{% for t, url in r.attack_id | mitre %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ t }}</a> {% endfor %}</td><td>{{ r.playbook or '' }}</td><td>{{ r.alerts }}</td></tr>{% endfor %}</table>
+{% endblock %}

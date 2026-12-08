@@ -1,0 +1,31 @@
+# Playbooks du Mini-SOC (guide 6.11). mode : auto | approval.
+# min_severity : le playbook ne se lance que si l'alerte atteint cette gravite.
+# Garde-fous (dans playbooks.py) : comptes proteges, limite de verrouillages automatiques par heure,
+# dry_run, 2 nouvelles tentatives si le backend ne repond pas, journal complet (playbook_runs).
+
+- id: PB_LOCK_ACCOUNT
+  trigger: { rule_ids: [R001, R007, R013] }
+  mode: auto
+  actions:
+    - { type: lock_account, target: alert.entity_user_id }
+    - { type: notify_analyst, message: "Compte verrouille automatiquement" }
+
+- id: PB_FORCE_ROTATION
+  trigger: { rule_ids: [R004, R005, R010], min_severity: high }
+  mode: auto
+  actions:
+    - { type: force_key_rotation, target: alert.conversation_id }
+    - { type: notify_analyst, message: "Rotation de cle exigee sur la conversation" }
+
+- id: PB_LOCK_AND_ROTATE
+  trigger: { rule_ids: [R003] }
+  mode: approval            # critique : l'analyste valide avant
+  actions:
+    - { type: lock_account, target: alert.entity_user_id }
+    - { type: force_key_rotation_all, target: alert.entity_user_id }
+
+- id: PB_NOTIFY_ANALYST
+  trigger: { rule_ids: [R002, R004, R006, R008, R009, R012] }
+  mode: auto
+  actions:
+    - { type: notify_analyst, message: "Alerte a examiner" }

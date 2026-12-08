@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+argon2-cffi
+pyyaml
+jinja2
+python-multipart
+httpx
+requests
+pytest

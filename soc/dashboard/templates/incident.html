@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block content %}
+<h1>Incident #{{ i.incident_id }} : {{ i.title }}</h1>
+<div class="card"><span class="badge sev-{{ i.severity }}">{{ i.severity }}</span> statut : <b>{{ i.status }}</b> &middot; proprietaire : {{ i.owner }} &middot;
+alertes : {% for a in i.alert_ids %}<a href="/alerts/{{ a }}">#{{ a }}</a> {% endfor %}
+{% if i.closure_code %}<br>Cloture : <b>{{ i.closure_code }}</b> &mdash; {{ i.conclusion }}{% endif %}</div>
+{% if i.status != 'closed' %}
+<div class="card row">
+{% if i.status == 'open' %}<form class="inline" method="post" action="/incidents/{{ i.incident_id }}/status"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="status" value="investigating"><button>Passer en investigation</button></form>{% endif %}
+{% if i.status in ['open','investigating'] %}<form class="inline" method="post" action="/incidents/{{ i.incident_id }}/status"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="status" value="contained"><button class="sec">Menace contenue</button></form>{% endif %}
+</div>{% endif %}
+<h2>Chronologie</h2>
+<table><tr><th>Heure</th><th>Type</th><th>Description</th></tr>
+{% for t in timeline %}<tr><td>{{ t.time }}</td><td>{{ t.kind }}</td><td>{{ t.text }}</td></tr>{% endfor %}</table>
+<h2>Notes de l'analyste</h2>
+{% for n in notes %}<div class="card"><span class="mut">{{ n.created_at }} &middot; {{ n.author }}</span><pre>{{ n.text }}</pre></div>{% else %}<p class="mut">Aucune note.</p>{% endfor %}
+{% if i.status != 'closed' %}
+<form method="post" action="/incidents/{{ i.incident_id }}/note"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+<textarea name="text" placeholder="[10:22] Verifie : ... [10:24] Constat : ... [10:25] Decision : ... (horodatee, factuelle)" required></textarea><button>Ajouter la note</button></form>
+<h2>Fermer l'incident</h2>
+<form class="card" method="post" action="/incidents/{{ i.incident_id }}/close"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+<select name="closure_code" required>{% for c in codes %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+<textarea name="conclusion" placeholder="Conclusion (obligatoire)" required></textarea><button class="danger">Fermer</button></form>
+{% endif %}
+{% endblock %}

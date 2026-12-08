@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h1>Alertes</h1>
+<form class="inline" method="get" action="/alerts">
+<select name="status"><option value="">Tous statuts</option>{% for s in ['new','triage','false_positive','incident','resolved'] %}<option value="{{ s }}" {% if f_status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<select name="severity"><option value="">Toutes gravites</option>{% for s in ['critical','high','medium','low'] %}<option value="{{ s }}" {% if f_severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<select name="rule"><option value="">Toutes regles</option>{% for r in rules %}<option value="{{ r }}" {% if f_rule == r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+<button>Filtrer</button></form>
+<table><tr><th>#</th><th>Gravite</th><th>Regle</th><th>Entite</th><th>Evts</th><th>Statut</th><th>Creee</th></tr>
+{% for a in alerts %}<tr><td><a href="/alerts/{{ a.alert_id }}">{{ a.alert_id }}</a></td><td><span class="badge sev-{{ a.severity }}">{{ a.severity }}</span></td>
+<td>{{ a.rule_id }} {{ a.rule_name }}</td><td><code>{{ a.entity_value }}</code></td><td>{{ a.event_count }}</td><td>{{ a.status }}</td><td>{{ a.created_at }}</td></tr>
+{% else %}<tr><td colspan="7" class="mut">Aucune alerte</td></tr>{% endfor %}</table>
+{% endblock %}

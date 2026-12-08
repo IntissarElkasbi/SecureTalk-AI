@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h1>Evenements</h1>
+<form class="inline" method="get" action="/events">
+<input name="type" placeholder="Type (LOGIN_FAIL)" value="{{ f.type }}"><input name="user_f" placeholder="Utilisateur" value="{{ f.user }}">
+<input name="ip" placeholder="IP" value="{{ f.ip }}"><input name="date_from" placeholder="Du (2026-11-15T10:00:00Z)" value="{{ f['from'] }}">
+<input name="date_to" placeholder="Au" value="{{ f.to }}"><button>Rechercher</button></form>
+<table><tr><th>Heure (UTC)</th><th>Source</th><th>Type</th><th>Gravite</th><th>Acteur</th><th>Cible</th><th>Details</th></tr>
+{% for e in events %}<tr><td>{{ e.timestamp }}{% if e.clock_skew %} <span class="badge sev-medium">horloge</span>{% endif %}</td><td>{{ e.source }}</td><td>{{ e.event_type }}</td>
+<td><span class="badge sev-{{ e.severity }}">{{ e.severity }}</span></td><td>{{ e.actor.username or e.actor.user_id or '' }} <span class="mut">{{ e.actor.ip or '' }}</span></td>
+<td>{{ e.target.user_id or '' }} {{ e.target.conversation_id or '' }}</td><td><code>{{ e.details_txt }}</code></td></tr>
+{% else %}<tr><td colspan="7" class="mut">Aucun evenement</td></tr>{% endfor %}</table>
+{% endblock %}

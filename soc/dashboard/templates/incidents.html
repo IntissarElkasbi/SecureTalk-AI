@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<h1>Incidents</h1>
+<table><tr><th>#</th><th>Titre</th><th>Gravite</th><th>Statut</th><th>Proprietaire</th><th>Alertes</th><th>Creation</th></tr>
+{% for i in incidents %}<tr><td><a href="/incidents/{{ i.incident_id }}">{{ i.incident_id }}</a></td><td>{{ i.title }}</td>
+<td><span class="badge sev-{{ i.severity }}">{{ i.severity }}</span></td><td>{{ i.status }}</td><td>{{ i.owner }}</td>
+<td>{% for a in i.alert_ids %}<a href="/alerts/{{ a }}">#{{ a }}</a> {% endfor %}</td><td>{{ i.created_at }}</td></tr>
+{% else %}<tr><td colspan="7" class="mut">Aucun incident</td></tr>{% endfor %}</table>
+{% endblock %}

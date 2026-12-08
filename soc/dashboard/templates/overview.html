@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block content %}
+<h1>Vue d'ensemble</h1>
+<div class="grid">
+  {% for s in sev_order %}<div class="card kpi"><b>{{ m.open_alerts_by_severity.get(s, 0) }}</b><span>Alertes ouvertes <span class="badge sev-{{ s }}">{{ s }}</span></span></div>{% endfor %}
+  <div class="card kpi"><b>{{ m.open_incidents }}</b><span>Incidents ouverts</span></div>
+</div>
+<div class="grid">
+  <div class="card kpi"><b>{% if m.mttd_seconds is not none %}{{ m.mttd_seconds }} s{% else %}-{% endif %}</b><span>MTTD (detection)</span></div>
+  <div class="card kpi"><b>{% if m.mtta_seconds is not none %}{{ (m.mtta_seconds / 60) | round(1) }} min{% else %}-{% endif %}</b><span>MTTA (prise en charge)</span></div>
+  <div class="card kpi"><b>{% if m.mttr_seconds is not none %}{{ (m.mttr_seconds / 60) | round(1) }} min{% else %}-{% endif %}</b><span>MTTR (resolution)</span></div>
+  <div class="card kpi"><b>{% if m.false_positive_rate is not none %}{{ (m.false_positive_rate * 100) | round(0) | int }} %{% else %}-{% endif %}</b><span>Faux positifs{% if m.false_positive_alerts_high %} (au-dessus de 30 % : ajuster les seuils){% endif %}</span></div>
+  <div class="card kpi"><b>{% if m.sla_compliance is not none %}{{ (m.sla_compliance * 100) | round(0) | int }} %{% else %}-{% endif %}</b><span>Respect du SLA de triage</span></div>
+</div>
+<h2>Evenements par minute (60 dernieres minutes, max {{ maxi }})</h2>
+<svg class="chart" viewBox="0 0 600 80" preserveAspectRatio="none" role="img" aria-label="Evenements par minute"><polyline points="{{ points }}"/></svg>
+<h2>Sante des sources</h2>
+<div class="row">{% for s in m.sources %}<div class="card"><b>{{ s.source }}</b> <span class="badge st-{{ s.state }}">{{ {'ok':'actif','warn':'en retard','down':'silencieux','never':'jamais vu'}[s.state] }}</span><br>
+<span class="mut">{% if s.age_seconds is not none %}dernier signal il y a {{ s.age_seconds }} s{% else %}aucun signal{% endif %}</span></div>{% endfor %}</div>
+{% if m.risk %}<h2>Entites a surveiller (score de risque 24 h)</h2>
+<table><tr><th>Entite</th><th>Score</th><th></th></tr>{% for r in m.risk %}<tr><td><code>{{ r.entity }}</code></td><td>{{ r.score }}</td><td>{% if r.watch %}<span class="badge sev-high">a surveiller</span>{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+<h2>Dernieres notifications</h2>
+<table><tr><th>Date</th><th>Message</th><th>Alerte</th></tr>
+{% for n in notifs %}<tr><td>{{ n.created_at.strftime('%H:%M:%S') }}</td><td>{{ n.message }}</td><td>{% if n.alert_id %}<a href="/alerts/{{ n.alert_id }}">#{{ n.alert_id }}</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="3" class="mut">Aucune notification</td></tr>{% endfor %}</table>
+{% endblock %}
